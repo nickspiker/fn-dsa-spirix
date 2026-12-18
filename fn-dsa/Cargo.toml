@@ -28,6 +28,7 @@ no_avx2 = [
     "fn-dsa-sign/no_avx2",
     "fn-dsa-vrfy/no_avx2",
 ]
+flr_spirix = ["fn-dsa-sign/flr_spirix"]
 
 [[bench]]
 name = "keygen"

@@ -56,7 +56,7 @@ pub(crate) fn FFT(logn: u32, f: &mut [FLR]) {
     // that first iteration is a no-op, hence we can start the computation
     // at the second iteration.
 
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -128,7 +128,8 @@ pub(crate) fn FFT(logn: u32, f: &mut [FLR]) {
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -193,10 +194,10 @@ pub(crate) fn FFT(logn: u32, f: &mut [FLR]) {
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         assert!(logn >= 1);
         let n = 1usize << logn;
@@ -241,7 +242,7 @@ pub(crate) fn iFFT(logn: u32, f: &mut [FLR]) {
     // Since the last iteration is skipped, we have to perform only
     // a division by n/2 at the end.
 
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -337,7 +338,8 @@ pub(crate) fn iFFT(logn: u32, f: &mut [FLR]) {
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -425,10 +427,10 @@ pub(crate) fn iFFT(logn: u32, f: &mut [FLR]) {
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         assert!(logn >= 1);
         let n = 1usize << logn;
@@ -469,7 +471,7 @@ pub(crate) fn iFFT(logn: u32, f: &mut [FLR]) {
 
 // Set polynomial d from polynomial f with small coefficients.
 pub(crate) fn poly_set_small(logn: u32, d: &mut [FLR], f: &[i8]) {
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -492,7 +494,8 @@ pub(crate) fn poly_set_small(logn: u32, d: &mut [FLR], f: &[i8]) {
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -528,10 +531,10 @@ pub(crate) fn poly_set_small(logn: u32, d: &mut [FLR], f: &[i8]) {
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         for i in 0..(1usize << logn) {
             d[i] = FLR::from_i32(f[i] as i32);
@@ -541,7 +544,7 @@ pub(crate) fn poly_set_small(logn: u32, d: &mut [FLR], f: &[i8]) {
 
 // Add polynomial b to polynomial a.
 pub(crate) fn poly_add(logn: u32, a: &mut [FLR], b: &[FLR]) {
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -564,7 +567,8 @@ pub(crate) fn poly_add(logn: u32, a: &mut [FLR], b: &[FLR]) {
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -584,10 +588,10 @@ pub(crate) fn poly_add(logn: u32, a: &mut [FLR], b: &[FLR]) {
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         for i in 0..(1usize << logn) {
             a[i] += b[i];
@@ -597,7 +601,7 @@ pub(crate) fn poly_add(logn: u32, a: &mut [FLR], b: &[FLR]) {
 
 // Subtract polynomial b from polynomial a.
 pub(crate) fn poly_sub(logn: u32, a: &mut [FLR], b: &[FLR]) {
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -620,7 +624,8 @@ pub(crate) fn poly_sub(logn: u32, a: &mut [FLR], b: &[FLR]) {
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -640,10 +645,10 @@ pub(crate) fn poly_sub(logn: u32, a: &mut [FLR], b: &[FLR]) {
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         for i in 0..(1usize << logn) {
             a[i] -= b[i];
@@ -653,7 +658,7 @@ pub(crate) fn poly_sub(logn: u32, a: &mut [FLR], b: &[FLR]) {
 
 // Negate polynomial a.
 pub(crate) fn poly_neg(logn: u32, a: &mut [FLR]) {
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -674,7 +679,8 @@ pub(crate) fn poly_neg(logn: u32, a: &mut [FLR]) {
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -691,10 +697,10 @@ pub(crate) fn poly_neg(logn: u32, a: &mut [FLR]) {
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         for i in 0..(1usize << logn) {
             a[i] = -a[i];
@@ -716,7 +722,7 @@ pub(crate) fn poly_adj_fft(logn: u32, a: &mut [FLR]) {
 // Multiply polynomial a with polynomial b. The polynomials must be in
 // FFT representation.
 pub(crate) fn poly_mul_fft(logn: u32, a: &mut [FLR], b: &[FLR]) {
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -754,7 +760,8 @@ pub(crate) fn poly_mul_fft(logn: u32, a: &mut [FLR], b: &[FLR]) {
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -790,10 +797,10 @@ pub(crate) fn poly_mul_fft(logn: u32, a: &mut [FLR], b: &[FLR]) {
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         let hn = 1usize << (logn - 1);
         for i in 0..hn {
@@ -807,7 +814,7 @@ pub(crate) fn poly_mul_fft(logn: u32, a: &mut [FLR], b: &[FLR]) {
 // Multiply polynomial a with the adjoint of polynomial b. The polynomials
 // must be in FFT representation.
 pub(crate) fn poly_muladj_fft(logn: u32, a: &mut [FLR], b: &[FLR]) {
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -845,7 +852,8 @@ pub(crate) fn poly_muladj_fft(logn: u32, a: &mut [FLR], b: &[FLR]) {
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -881,10 +889,10 @@ pub(crate) fn poly_muladj_fft(logn: u32, a: &mut [FLR], b: &[FLR]) {
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         let hn = 1usize << (logn - 1);
         for i in 0..hn {
@@ -899,7 +907,7 @@ pub(crate) fn poly_muladj_fft(logn: u32, a: &mut [FLR], b: &[FLR]) {
 // FFT representation. Since the result is a self-adjoint polynomial,
 // coefficients n/2 to n-1 are set to zero.
 pub(crate) fn poly_mulownadj_fft(logn: u32, a: &mut [FLR]) {
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -929,7 +937,8 @@ pub(crate) fn poly_mulownadj_fft(logn: u32, a: &mut [FLR]) {
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -955,10 +964,10 @@ pub(crate) fn poly_mulownadj_fft(logn: u32, a: &mut [FLR]) {
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         let hn = 1usize << (logn - 1);
         for i in 0..hn {
@@ -970,7 +979,7 @@ pub(crate) fn poly_mulownadj_fft(logn: u32, a: &mut [FLR]) {
 
 // Multiply polynomial a with a real constant x.
 pub(crate) fn poly_mulconst(logn: u32, a: &mut [FLR], x: FLR) {
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -992,7 +1001,8 @@ pub(crate) fn poly_mulconst(logn: u32, a: &mut [FLR], x: FLR) {
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -1011,10 +1021,10 @@ pub(crate) fn poly_mulconst(logn: u32, a: &mut [FLR], x: FLR) {
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         for i in 0..(1usize << logn) {
             a[i] *= x;
@@ -1107,7 +1117,7 @@ pub(crate) fn poly_div_selfadj_fft(logn: u32, a: &mut [FLR], b: &[FLR]) {
 pub(crate) fn poly_LDL_fft(logn: u32,
     g00: &[FLR], g01: &mut [FLR], g11: &mut [FLR])
 {
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -1157,7 +1167,8 @@ pub(crate) fn poly_LDL_fft(logn: u32,
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -1201,10 +1212,10 @@ pub(crate) fn poly_LDL_fft(logn: u32,
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         let hn = 1usize << (logn - 1);
         for i in 0..hn {
@@ -1257,7 +1268,7 @@ pub(crate) fn poly_split_fft(logn: u32,
         return;
     }
 
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -1299,7 +1310,8 @@ pub(crate) fn poly_split_fft(logn: u32,
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -1339,10 +1351,10 @@ pub(crate) fn poly_split_fft(logn: u32,
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         let hn = 1usize << (logn - 1);
         let qn = hn >> 1;
@@ -1376,7 +1388,7 @@ pub(crate) fn poly_split_selfadj_fft(logn: u32,
         return;
     }
 
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -1408,7 +1420,8 @@ pub(crate) fn poly_split_selfadj_fft(logn: u32,
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -1438,10 +1451,10 @@ pub(crate) fn poly_split_selfadj_fft(logn: u32,
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         let hn = 1usize << (logn - 1);
         let qn = hn >> 1;
@@ -1473,7 +1486,7 @@ pub(crate) fn poly_merge_fft(logn: u32,
         return;
     }
 
-    #[cfg(target_feature = "sse2")]
+    #[cfg(all(target_feature = "sse2", not(feature = "flr_spirix")))]
     unsafe {
         #[cfg(target_arch = "x86")]
         use core::arch::x86::*;
@@ -1506,7 +1519,8 @@ pub(crate) fn poly_merge_fft(logn: u32,
         }
     }
 
-    #[cfg(any(target_arch = "aarch64", target_arch = "arm64ec"))]
+    #[cfg(all(not(feature = "flr_spirix"),
+        any(target_arch = "aarch64", target_arch = "arm64ec")))]
     unsafe {
         use core::arch::aarch64::*;
         use core::mem::transmute;
@@ -1538,10 +1552,10 @@ pub(crate) fn poly_merge_fft(logn: u32,
         }
     }
 
-    #[cfg(not(any(
+    #[cfg(any(feature = "flr_spirix", not(any(
         target_feature = "sse2",
         target_arch = "aarch64",
-        target_arch = "arm64ec")))]
+        target_arch = "arm64ec"))))]
     {
         let hn = 1usize << (logn - 1);
         let qn = hn >> 1;

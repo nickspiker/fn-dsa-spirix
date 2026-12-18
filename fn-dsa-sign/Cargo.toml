@@ -14,6 +14,9 @@ rust-version.workspace = true
 [dependencies]
 fn-dsa-comm = { version = "0.4", path = "../fn-dsa-comm" }
 zeroize.workspace = true
+# The Spirix backend for FLR (feature flr_spirix): CtScalarF6E4, the
+# constant-time type that arrived in Spirix 0.3.0.
+spirix = { version = "0.3.0", default-features = false, optional = true }
 
 [dev-dependencies]
 hex.workspace = true
@@ -24,3 +27,6 @@ small_context = []
 no_avx2 = []
 div_emu = []
 sqrt_emu = []
+# FLR on Spirix's ScalarF6E4 in place of IEEE-754 binary64. Turns off every
+# code path that uses the hardware floating-point unit directly.
+flr_spirix = ["dep:spirix", "no_avx2"]

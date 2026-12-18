@@ -63,19 +63,26 @@ use zeroize::DefaultIsZeroes;
 //    thus should take care not to leak information through
 //    side-channels, in particular timing.
 
-#[cfg(any(
-    target_arch = "x86_64",
-    target_arch = "aarch64",
-    target_arch = "arm64ec",
-    target_arch = "riscv64"))]
-#[path = "flr_native.rs"]
+// With the flr_spirix feature, FLR is a Spirix Scalar on every platform,
+// and the code paths that reach around FLR to the hardware floating-point
+// unit (AVX2, SSE2, NEON) are compiled out.
+#[cfg(feature = "flr_spirix")]
+#[path = "flr_spirix.rs"]
 mod backend;
 
-#[cfg(not(any(
+#[cfg(all(not(feature = "flr_spirix"), any(
     target_arch = "x86_64",
     target_arch = "aarch64",
     target_arch = "arm64ec",
     target_arch = "riscv64")))]
+#[path = "flr_native.rs"]
+mod backend;
+
+#[cfg(all(not(feature = "flr_spirix"), not(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    target_arch = "arm64ec",
+    target_arch = "riscv64"))))]
 #[path = "flr_emu.rs"]
 mod backend;
 
