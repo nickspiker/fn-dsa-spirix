@@ -24,6 +24,8 @@ hex.workspace = true
 [features]
 default = []
 small_context = []
+# `decode_boxed()`: the signing key built in place on the heap.
+alloc = []
 no_avx2 = []
 div_emu = []
 sqrt_emu = []

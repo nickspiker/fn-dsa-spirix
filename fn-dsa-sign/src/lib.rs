@@ -63,6 +63,9 @@ mod flr;
 mod poly;
 mod sampler;
 
+#[cfg(feature = "alloc")]
+extern crate alloc;
+
 use fn_dsa_comm::{codec, hash_to_point, mq, PRNG};
 use fn_dsa_comm::shake::{SHAKE256, SHAKE256_PRNG};
 use zeroize::{Zeroize, ZeroizeOnDrop};
@@ -218,6 +221,57 @@ macro_rules! sign_key_impl {
             compute_basis_inner(self.logn,
                 &self.f[..n], &self.g[..n], &self.F[..n], &self.G[..n],
                 &mut self.basis[..(4 * n)]);
+        }
+    }
+
+    #[cfg(feature = "alloc")]
+    impl $typename {
+
+        /// Create the instance by decoding the signing key from its
+        /// storage format, as `decode()` does, but built in place on
+        /// the heap.
+        ///
+        /// `decode()` returns the instance by value: its arrays are
+        /// made in that function's frame, moved into the instance and
+        /// moved again to the caller, several copies of an instance
+        /// that is about 112 kB at degree 512 with the Spirix FLR (16
+        /// bytes a value where binary64 has 8). Measured at 2026-12-22
+        /// on x86_64, `Box::new(decode(..))` followed by `sign()` needs
+        /// more than 320 kB of stack; this function needs none of it.
+        pub fn decode_boxed(src: &[u8]) -> Option<alloc::boxed::Box<Self>> {
+            let mut slot = alloc::boxed::Box::<Self>::new_uninit();
+            let p = slot.as_mut_ptr();
+            // SAFETY: `p` points at one whole, exclusively owned,
+            // properly aligned `Self`. Every field is an integer array,
+            // an integer, a `bool` or an array of FLR (plain integers
+            // in each backend), so the all-zero pattern is a valid
+            // value of each and the instance is fully initialized by
+            // the first write. The FLR arrays are then set to the
+            // backend's own zero, element by element inside their
+            // bounds, and the AVX2 flag to what `decode()` sets.
+            let mut sk = unsafe {
+                p.write_bytes(0u8, 1);
+                let t = core::ptr::addr_of_mut!((*p).tmp_flr) as *mut flr::FLR;
+                for i in 0..(9usize << ($logn_max)) {
+                    t.add(i).write(flr::FLR::ZERO);
+                }
+                #[cfg(not(feature = "small_context"))]
+                {
+                    let b = core::ptr::addr_of_mut!((*p).basis) as *mut flr::FLR;
+                    for i in 0..(4usize << ($logn_max)) {
+                        b.add(i).write(flr::FLR::ZERO);
+                    }
+                }
+                #[cfg(all(not(feature = "no_avx2"), target_arch = "x86_64"))]
+                core::ptr::addr_of_mut!((*p).use_avx2).write(fn_dsa_comm::has_avx2());
+                slot.assume_init()
+            };
+            sk.logn = sk.decode_key(src)?;
+
+            #[cfg(not(feature = "small_context"))]
+            sk.compute_basis();
+
+            Some(sk)
         }
     }
 
@@ -777,6 +831,26 @@ pub(crate) mod tests {
         {
             self.fill_bytes(dest);
             Ok(())
+        }
+    }
+
+    // A key decoded in place on the heap is the key decode() gives: the
+    // same verifying key and, from the same randomness, the same signature.
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn decode_boxed_signs_as_decode() {
+        let mut by_value = SigningKey512::decode(&KAT_512_SK).unwrap();
+        let mut boxed = SigningKey512::decode_boxed(&KAT_512_SK).unwrap();
+        assert!(SigningKey512::decode_boxed(&KAT_512_SK[1..]).is_none());
+        let mut vk = [[0u8; vrfy_key_size(9)]; 2];
+        by_value.to_verifying_key(&mut vk[0]);
+        boxed.to_verifying_key(&mut vk[1]);
+        assert!(vk[0] == KAT_512_VK && vk[1] == KAT_512_VK);
+        for msg in [&b""[..], &b"decode_boxed"[..]] {
+            let mut sig = [[0u8; signature_size(9)]; 2];
+            by_value.sign(&mut SeedRNG::new(&[0x5a; 40]), &DOMAIN_NONE, &HASH_ID_RAW, msg, &mut sig[0]);
+            boxed.sign(&mut SeedRNG::new(&[0x5a; 40]), &DOMAIN_NONE, &HASH_ID_RAW, msg, &mut sig[1]);
+            assert!(sig[0] == sig[1]);
         }
     }
 
